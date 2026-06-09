@@ -1,0 +1,773 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Productivity Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#020617,#0f172a,#1e293b);
+color:white;
+}
+
+.sidebar{
+position:fixed;
+left:0;
+top:0;
+width:250px;
+height:100%;
+background:rgba(255,255,255,0.05);
+backdrop-filter:blur(12px);
+padding:25px;
+}
+
+.sidebar h2{
+margin-bottom:30px;
+}
+
+.sidebar button{
+width:100%;
+padding:14px;
+margin-top:14px;
+border:none;
+border-radius:12px;
+background:#2563eb;
+color:white;
+font-size:1rem;
+cursor:pointer;
+}
+
+.main{
+margin-left:270px;
+padding:30px;
+}
+
+.page{
+display:none;
+}
+
+.active{
+display:block;
+}
+
+.card{
+background:rgba(255,255,255,0.08);
+padding:25px;
+border-radius:20px;
+backdrop-filter:blur(10px);
+margin-top:20px;
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+gap:20px;
+}
+
+.metric{
+font-size:3rem;
+font-weight:bold;
+margin-top:10px;
+}
+
+.progress-box{
+width:100%;
+height:24px;
+background:#334155;
+border-radius:20px;
+overflow:hidden;
+margin-top:15px;
+}
+
+.progress-bar{
+height:24px;
+width:0%;
+background:linear-gradient(90deg,#22c55e,#38bdf8);
+transition:1s;
+}
+
+.task{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:16px;
+margin-top:14px;
+background:rgba(255,255,255,0.05);
+border-radius:14px;
+}
+
+.task.done label{
+text-decoration:line-through;
+color:#4ade80;
+}
+
+.task-left{
+display:flex;
+align-items:center;
+gap:15px;
+}
+
+.task-time{
+font-size:0.9rem;
+color:#93c5fd;
+margin-top:5px;
+}
+
+.feedback{
+margin-top:15px;
+line-height:1.8;
+font-size:1.1rem;
+color:#e2e8f0;
+}
+
+button.action{
+padding:12px 18px;
+border:none;
+border-radius:10px;
+background:#0ea5e9;
+color:white;
+cursor:pointer;
+margin-top:15px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+th,td{
+padding:12px;
+border-bottom:1px solid rgba(255,255,255,0.1);
+text-align:left;
+}
+
+.calendar-grid{
+display:grid;
+grid-template-columns:repeat(7,1fr);
+gap:10px;
+margin-top:20px;
+}
+
+.day{
+background:rgba(255,255,255,0.05);
+padding:15px;
+border-radius:12px;
+text-align:center;
+cursor:pointer;
+}
+
+.day.completed{
+background:#14532d;
+}
+
+.day.average{
+background:#854d0e;
+}
+
+.day.poor{
+background:#7f1d1d;
+}
+
+h1{
+font-size:2.8rem;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+
+<h2>🚀 Productivity</h2>
+
+<button onclick="showPage('dashboard')">📊 Dashboard</button>
+
+<button onclick="showPage('tasks')">✅ Tasks</button>
+
+<button onclick="showPage('reports')">📅 Reports</button>
+
+<button onclick="showPage('calendar')">🗓️ Calendar</button>
+
+</div>
+
+<div class="main">
+
+<div id="dashboard" class="page active">
+
+<h1>Performance Dashboard</h1>
+
+<div class="cards">
+
+<div class="card">
+
+<h2>Today's Progress</h2>
+
+<div class="metric" id="progressText">0%</div>
+
+<div class="progress-box">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>Overall Progress</h2>
+
+<div class="metric" id="overallProgressText">0%</div>
+
+<div class="progress-box">
+<div class="progress-bar" id="overallProgressBar"></div>
+</div>
+
+<div class="feedback">
+Based on all saved daily reports and long-term consistency.
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>AI Feedback</h2>
+
+<div class="feedback" id="feedbackBox">
+Start strong today 🚀
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>Progress Chart</h2>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+</div>
+
+</div>
+
+<div id="tasks" class="page">
+
+<h1>Daily Tasks</h1>
+
+<div class="card">
+
+<div id="taskContainer"></div>
+
+<button class="action" onclick="saveDay()">
+💾 Save Daily Report
+</button>
+
+</div>
+
+</div>
+
+<div id="reports" class="page">
+
+<h1>Daily Reports</h1>
+
+<div class="card">
+
+<table>
+
+<thead>
+<tr>
+<th>Date</th>
+<th>Completed</th>
+<th>Progress</th>
+<th>Performance</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="reportTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<div id="calendar" class="page">
+
+<h1>Progress Calendar</h1>
+
+
+<div class="card">
+
+<div style="display:flex;justify-content:space-between;align-items:center;">
+
+<button class="action" onclick="changeMonth(-1)">⬅ Prev</button>
+
+<h2 id="calendarTitle">Interactive Calendar</h2>
+
+<button class="action" onclick="changeMonth(1)">Next ➡</button>
+
+</div>
+
+<div class="calendar-grid" id="calendarGrid"></div>
+
+</div>
+
+
+</div>
+
+</div>
+
+<script>
+
+const weekdayTasks = [
+{task:"Job Applying",time:"11:00 AM - 12:00 PM",done:false},
+{task:"Excel / Power BI",time:"12:15 PM - 1:15 PM",done:false},
+{task:"SQL Practice",time:"3:00 PM - 4:30 PM",done:false},
+{task:"Job Applying",time:"5:00 PM - 6:00 PM",done:false},
+{task:"Python Practice",time:"6:45 PM - 8:15 PM",done:false}
+];
+
+const sundayTasks = [
+{task:"Resume Update",time:"10:00 AM - 11:00 AM",done:false},
+{task:"LinkedIn Networking",time:"5:00 PM - 6:00 PM",done:false}
+];
+
+function getTasksForToday(){
+
+const day = new Date().getDay();
+
+if(day===0){
+return JSON.parse(JSON.stringify(sundayTasks));
+}
+
+return JSON.parse(JSON.stringify(weekdayTasks));
+
+}
+
+let tasks = JSON.parse(localStorage.getItem("ultimateTasks"));
+
+if(!tasks){
+tasks = getTasksForToday();
+}
+
+let reports = JSON.parse(localStorage.getItem("ultimateReports")) || [];
+
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function renderTasks(){
+
+const container=document.getElementById("taskContainer");
+
+container.innerHTML="";
+
+tasks.forEach((task,index)=>{
+
+const div=document.createElement("div");
+
+div.className="task "+(task.done?"done":"");
+
+div.innerHTML=`
+
+<div class="task-left">
+
+<input type="checkbox"
+${task.done?"checked":""}
+onchange="toggleTask(${index})">
+
+<div>
+
+<label><b>${task.task}</b></label>
+
+<div class="task-time">${task.time}</div>
+
+</div>
+
+</div>
+
+<div>
+${task.done ? "✅ Done":"⏳ Pending"}
+</div>
+
+`;
+
+container.appendChild(div);
+
+});
+
+updateDashboard();
+
+}
+
+function toggleTask(index){
+
+tasks[index].done = !tasks[index].done;
+
+localStorage.setItem("ultimateTasks",JSON.stringify(tasks));
+
+
+function updateOverallProgress(){
+
+if(reports.length===0){
+document.getElementById("overallProgressText").innerText="0%";
+document.getElementById("overallProgressBar").style.width="0%";
+return;
+}
+
+let total = 0;
+
+reports.forEach(r=>{
+total += parseInt(r.progress);
+});
+
+const avg = Math.round(total / reports.length);
+
+document.getElementById("overallProgressText").innerText =
+avg + "%";
+
+document.getElementById("overallProgressBar").style.width =
+avg + "%";
+
+}
+
+
+renderTasks();
+
+}
+
+function updateDashboard(){
+
+const completed = tasks.filter(t=>t.done).length;
+
+const total = tasks.length;
+
+const progress = Math.round((completed/total)*100);
+
+document.getElementById("progressText").innerText =
+progress + "%";
+
+document.getElementById("progressBar").style.width =
+progress + "%";
+
+let feedback="";
+
+if(progress>=90){
+feedback="🔥 Excellent productivity today!";
+}
+else if(progress>=70){
+feedback="🚀 Very good performance today.";
+}
+else if(progress>=50){
+feedback="👍 Good effort today.";
+}
+else if(progress>=30){
+feedback="⚡ Average productivity today.";
+}
+else{
+feedback="📌 Low productivity today.";
+}
+
+document.getElementById("feedbackBox").innerText =
+feedback;
+
+if(window.myChart){
+window.myChart.destroy();
+}
+
+window.myChart = new Chart(document.getElementById("chart"),{
+
+type:'doughnut',
+
+data:{
+labels:['Completed','Pending'],
+datasets:[{
+data:[completed,total-completed]
+}]
+},
+
+options:{
+plugins:{
+legend:{
+labels:{
+color:'white'
+}
+}
+}
+}
+
+});
+
+}
+
+function saveDay(){
+
+const completed = tasks.filter(t=>t.done).length;
+
+const total = tasks.length;
+
+const progress = Math.round((completed/total)*100);
+
+let performance="Poor";
+
+if(progress>=90){
+performance="Excellent";
+}
+else if(progress>=70){
+performance="Very Good";
+}
+else if(progress>=50){
+performance="Good";
+}
+else if(progress>=30){
+performance="Average";
+}
+
+const today = new Date().toLocaleDateString();
+
+const existingIndex = reports.findIndex(r=>r.date===today);
+
+const reportData = {
+date:today,
+completed:completed+"/"+total,
+progress:progress+"%",
+performance:performance
+};
+
+if(existingIndex>=0){
+reports[existingIndex]=reportData;
+}
+else{
+reports.unshift(reportData);
+}
+
+localStorage.setItem("ultimateReports",
+JSON.stringify(reports));
+
+alert("Daily report saved successfully!");
+
+renderReports();
+
+renderCalendar();
+updateOverallProgress();
+
+}
+
+function renderReports(){
+
+const table=document.getElementById("reportTable");
+
+table.innerHTML="";
+
+reports.forEach((r,index)=>{
+
+table.innerHTML += `
+
+<tr>
+
+<td>${r.date}</td>
+
+<td>${r.completed}</td>
+
+<td>${r.progress}</td>
+
+<td>${r.performance}</td>
+
+<td>
+
+<button class="action"
+onclick="editReport(${index})">
+Edit
+</button>
+
+<button class="action"
+style="background:#dc2626"
+onclick="deleteReport(${index})">
+Delete
+</button>
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+}
+
+function editReport(index){
+
+const newProgress = prompt(
+"Edit Progress %",
+reports[index].progress.replace("%","")
+);
+
+if(newProgress!==null){
+
+reports[index].progress = newProgress + "%";
+
+localStorage.setItem("ultimateReports",
+JSON.stringify(reports));
+
+renderReports();
+
+renderCalendar();
+updateOverallProgress();
+
+}
+
+}
+
+function deleteReport(index){
+
+if(confirm("Delete this report?")){
+
+reports.splice(index,1);
+
+localStorage.setItem("ultimateReports",
+JSON.stringify(reports));
+
+renderReports();
+
+renderCalendar();
+updateOverallProgress();
+
+}
+
+}
+
+
+let currentMonth = new Date().getMonth();
+let currentYear = new Date().getFullYear();
+
+function changeMonth(direction){
+
+currentMonth += direction;
+
+if(currentMonth < 0){
+currentMonth = 11;
+currentYear--;
+}
+
+if(currentMonth > 11){
+currentMonth = 0;
+currentYear++;
+}
+
+renderCalendar();
+
+}
+
+function renderCalendar(){
+
+const grid=document.getElementById("calendarGrid");
+
+const title=document.getElementById("calendarTitle");
+
+grid.innerHTML="";
+
+const monthNames=[
+"January","February","March","April","May","June",
+"July","August","September","October","November","December"
+];
+
+title.innerText = monthNames[currentMonth] + " " + currentYear;
+
+const firstDay = new Date(currentYear,currentMonth,1).getDay();
+
+const daysInMonth = new Date(currentYear,currentMonth+1,0).getDate();
+
+const weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+weekdays.forEach(day=>{
+const head=document.createElement("div");
+head.className="day";
+head.style.fontWeight="bold";
+head.innerText=day;
+grid.appendChild(head);
+});
+
+for(let i=0;i<firstDay;i++){
+const empty=document.createElement("div");
+empty.className="day";
+empty.style.opacity="0.2";
+grid.appendChild(empty);
+}
+
+for(let day=1; day<=daysInMonth; day++){
+
+const div=document.createElement("div");
+
+const fullDate =
+(day).toString().padStart(2,'0') + "/" +
+(currentMonth+1).toString().padStart(2,'0') + "/" +
+currentYear;
+
+const report = reports.find(r=>r.date===fullDate);
+
+let cls="day";
+
+let content="<b>"+day+"</b>";
+
+if(report){
+
+const progress=parseInt(report.progress);
+
+if(progress>=70){
+cls+=" completed";
+}
+else if(progress>=40){
+cls+=" average";
+}
+else{
+cls+=" poor";
+}
+
+content += "<br><br>"+report.progress+
+"<br>"+report.performance;
+
+div.title =
+"Completed: " + report.completed;
+
+}
+else{
+content += "<br><br>No Data";
+}
+
+div.className=cls;
+
+div.innerHTML=content;
+
+grid.appendChild(div);
+
+}
+
+}
+
+
+renderTasks();
+
+renderReports();
+
+renderCalendar();
+updateOverallProgress();
+
+</script>
+
+</body>
+</html>
